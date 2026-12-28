@@ -1,0 +1,48 @@
+CREATE TEMP TABLE scored AS
+SELECT customer_id, net_lifetime_spend_usd, predicted_churned,
+  IF(predicted_churned = 1, probability, 1 - probability) AS churn_probability,
+  (SELECT a.feature FROM UNNEST(top_feature_attributions) AS a
+   WHERE a.attribution > 0 ORDER BY a.attribution DESC LIMIT 1) AS top_factor
+FROM ML.EXPLAIN_PREDICT(
+  MODEL auraretail_ds.churn_boosted_tree_v1,
+  (SELECT * FROM auraretail_ds.v_customer_churn_features
+   WHERE churned = 0 AND net_lifetime_spend_usd >= 1000),
+  STRUCT(10 AS top_k_features)); -- at [1:1]
+Created gdp-event-u7soeo._script03fef0ac6fcc0bd5ca62ef6ef5eb8e292fe8aeab.scored
+
+ASSERT (
+  SELECT IFNULL(MAX(IF(predicted_churned = 0, churn_probability, NULL)), 0)
+      <= IFNULL(MIN(IF(predicted_churned = 1, churn_probability, NULL)), 1)
+  FROM scored
+) AS 'A predicted stayer ranks above a predicted churner'; -- at [12:1]
+Assertion successful
+SELECT *,
+  CASE top_factor
+    WHEN 'escalated_tickets' THEN 'Follow up on support issues'
+    WHEN 'recency_days' THEN 'Send a win-back offer'
+    WHEN 'web_events_90d' THEN 'Send a tailored email'
+    ELSE 'Manual account review'
+  END AS suggested_action
+FROM scored
+WHERE predicted_churned = 1
+ORDER BY churn_probability DESC
+LIMIT 15; -- at [18:1]
++-------------+------------------------+-------------------+--------------------+-------------------+-----------------------------+
+| customer_id | net_lifetime_spend_usd | predicted_churned | churn_probability  |    top_factor     |      suggested_action       |
++-------------+------------------------+-------------------+--------------------+-------------------+-----------------------------+
+| CUST-002899 |                 1488.7 |                 1 | 0.6838706731796265 | escalated_tickets | Follow up on support issues |
+| CUST-003172 |                1346.84 |                 1 | 0.6407711505889893 | escalated_tickets | Follow up on support issues |
+| CUST-001327 |                1607.19 |                 1 | 0.6284077763557434 | recency_days      | Send a win-back offer       |
+| CUST-001202 |                1252.23 |                 1 | 0.6135799884796143 | escalated_tickets | Follow up on support issues |
+| CUST-004561 |                1231.15 |                 1 | 0.6030088663101196 | recency_days      | Send a win-back offer       |
+| CUST-004354 |                 1125.6 |                 1 | 0.5709736347198486 | escalated_tickets | Follow up on support issues |
+| CUST-004030 |                1643.44 |                 1 | 0.5658130049705505 | recency_days      | Send a win-back offer       |
+| CUST-000134 |                1189.53 |                 1 | 0.5597771406173706 | web_events_90d    | Send a tailored email       |
+| CUST-003943 |                1295.02 |                 1 | 0.5488924980163574 | web_events_90d    | Send a tailored email       |
+| CUST-003974 |                2123.78 |                 1 | 0.5435968041419983 | recency_days      | Send a win-back offer       |
+| CUST-000004 |                1185.39 |                 1 | 0.5422319173812866 | recency_days      | Send a win-back offer       |
+| CUST-003834 |                2261.02 |                 1 | 0.5343682169914246 | escalated_tickets | Follow up on support issues |
+| CUST-004960 |                1796.22 |                 1 | 0.5340563654899597 | escalated_tickets | Follow up on support issues |
+| CUST-003082 |                1109.56 |                 1 | 0.5133174061775208 | recency_days      | Send a win-back offer       |
+| CUST-004846 |                1413.09 |                 1 | 0.5101560950279236 | recency_days      | Send a win-back offer       |
++-------------+------------------------+-------------------+--------------------+-------------------+-----------------------------+
