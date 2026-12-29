@@ -13,3 +13,34 @@ Top 15 churn probabilities ranged from 0.51 to 0.68. Strongest positive factor: 
 
 ## Limits
 Suggested actions are hand-written rules. Factors explain the model, not causes. Scored customers may have been used in training.
+
+## Before and after
+Original lab list (likely stayers shown with high values):
+
+![Before](before.png)
+
+Corrected list (also excludes customers who already churned):
+
+![After](after.png)
+
+## Prompt used to start the skill
+![Prompt](skill-prompt.png)
+
+## Lab run (synthetic data)
+![Row counts](row-counts.png)
+![Data audit](data-audit.png)
+![Exploratory charts](eda-charts.png)
+![Net revenue by region](region-chart.png)
+
+## Models
+BigQuery DataFrames (`auto_class_weights` removed to fix an error):
+
+![BigFrames metrics](metrics-bigframes.png)
+
+BigQuery ML:
+
+![BigQuery ML metrics](metrics-bqml.png)
+![Feature importance](feature-importance.png)
+
+## 30-day revenue forecast (not tested against held-out days)
+![Forecast](forecast.png)
