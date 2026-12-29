@@ -1,3 +1,6 @@
+## My addition: churn-retention-list skill
+Fixes a churn probability mix-up in the lab's retention list. See [the skill, results and screenshots](.agents/skills/churn-retention-list/README.md).
+
 # Project 1: Agents for Data Scientists on Gemini (BigQuery & Colab Enterprise)
 
 > **Part 1 of the 5-Part Enterprise Agentic Data Science Series on Google Cloud**
